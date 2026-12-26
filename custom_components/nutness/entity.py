@@ -20,8 +20,8 @@ class NutnessEntity(CoordinatorEntity[NutnessCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
-            manufacturer="Nutness",
-            model=coordinator.club or "Nutness",
+            manufacturer="NutNess",
+            model=coordinator.club or "NutNess",
             sw_version=VERSION,
             entry_type=DeviceEntryType.SERVICE,
             configuration_url="https://nutness.cgrand.fr",

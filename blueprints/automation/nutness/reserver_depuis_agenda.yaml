@@ -1,9 +1,9 @@
 blueprint:
-  name: Nutness — réserver depuis un agenda
+  name: NutNess — réserver depuis un agenda
   description: >-
     Réserve automatiquement les cours notés dans un agenda. Un événement dont le titre est
-    « <activité> <mot-clé> » (par exemple « RPM Nutness ») est réservé à l'heure de l'événement.
-    Plus de 72 h avant le cours, Nutness enregistre la demande et réserve à l'ouverture des inscriptions.
+    « <activité> <mot-clé> » (par exemple « RPM NutNess ») est réservé à l'heure de l'événement.
+    Plus de 72 h avant le cours, NutNess enregistre la demande et réserve à l'ouverture des inscriptions.
   domain: automation
   source_url: https://github.com/clementg20/nutellapps-nutness-ha/blob/main/blueprints/automation/nutness/reserver_depuis_agenda.yaml
   input:
@@ -14,8 +14,8 @@ blueprint:
           domain: calendar
     keyword:
       name: Mot-clé en fin de titre
-      description: Dernier mot du titre des événements à réserver (par exemple « Nutness » ou le nom du club).
-      default: Nutness
+      description: Dernier mot du titre des événements à réserver (par exemple « NutNess » ou le nom du club).
+      default: NutNess
     offset:
       name: Délai avant le cours
       description: Moment où la demande est envoyée, avant le début de l'événement.

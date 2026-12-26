@@ -2,20 +2,20 @@
   "config": {
     "step": {
       "authorize": {
-        "title": "Connexion à Nutness",
-        "description": "Une page Nutness s'ouvre : connectez-vous, vérifiez vos identifiants du club, puis autorisez ce Home Assistant.\n\nCode affiché sur la page : **{code}**"
+        "title": "Connexion à NutNess",
+        "description": "Une page NutNess s'ouvre : connectez-vous, vérifiez vos identifiants du club, puis autorisez ce Home Assistant.\n\nCode affiché sur la page : **{code}**"
       },
       "reauth_confirm": {
-        "title": "Reconnecter Nutness",
+        "title": "Reconnecter NutNess",
         "description": "L'accès de ce Home Assistant a été révoqué ou votre compte du club a été retiré. Reconnectez-le."
       }
     },
     "abort": {
-      "cannot_connect": "Le serveur Nutness ne répond pas. Réessayez plus tard.",
-      "denied": "Accès refusé sur la page Nutness.",
+      "cannot_connect": "Le serveur NutNess ne répond pas. Réessayez plus tard.",
+      "denied": "Accès refusé sur la page NutNess.",
       "expired": "Le délai de 10 minutes est dépassé. Recommencez.",
       "already_configured": "Ce compte est déjà relié à ce Home Assistant (clé mise à jour).",
-      "reauth_successful": "Nutness est reconnecté.",
+      "reauth_successful": "NutNess est reconnecté.",
       "wrong_account": "Ce n'est pas le même compte que celui de l'intégration."
     }
   },
@@ -103,7 +103,7 @@
         },
         "config_entry_id": {
           "name": "Compte",
-          "description": "À préciser seulement si plusieurs comptes Nutness sont reliés."
+          "description": "À préciser seulement si plusieurs comptes NutNess sont reliés."
         }
       }
     },
@@ -125,7 +125,7 @@
         },
         "config_entry_id": {
           "name": "Compte",
-          "description": "À préciser seulement si plusieurs comptes Nutness sont reliés."
+          "description": "À préciser seulement si plusieurs comptes NutNess sont reliés."
         }
       }
     },
@@ -147,7 +147,7 @@
         },
         "config_entry_id": {
           "name": "Compte",
-          "description": "À préciser seulement si plusieurs comptes Nutness sont reliés."
+          "description": "À préciser seulement si plusieurs comptes NutNess sont reliés."
         }
       }
     },
@@ -169,7 +169,7 @@
         },
         "config_entry_id": {
           "name": "Compte",
-          "description": "À préciser seulement si plusieurs comptes Nutness sont reliés."
+          "description": "À préciser seulement si plusieurs comptes NutNess sont reliés."
         }
       }
     },
@@ -187,7 +187,7 @@
         },
         "config_entry_id": {
           "name": "Compte",
-          "description": "À préciser seulement si plusieurs comptes Nutness sont reliés."
+          "description": "À préciser seulement si plusieurs comptes NutNess sont reliés."
         },
         "all": {
           "name": "Tous les cours",
@@ -201,17 +201,17 @@
       "fields": {
         "config_entry_id": {
           "name": "Compte",
-          "description": "À préciser seulement si plusieurs comptes Nutness sont reliés."
+          "description": "À préciser seulement si plusieurs comptes NutNess sont reliés."
         }
       }
     }
   },
   "exceptions": {
     "no_entry": {
-      "message": "Aucun compte Nutness n'est relié."
+      "message": "Aucun compte NutNess n'est relié."
     },
     "several_entries": {
-      "message": "Plusieurs comptes Nutness sont reliés : précisez le compte."
+      "message": "Plusieurs comptes NutNess sont reliés : précisez le compte."
     }
   }
 }

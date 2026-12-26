@@ -2,20 +2,20 @@
   "config": {
     "step": {
       "authorize": {
-        "title": "Connect to Nutness",
-        "description": "A Nutness page opens: sign in, check your club credentials, then authorize this Home Assistant.\n\nCode shown on the page: **{code}**"
+        "title": "Connect to NutNess",
+        "description": "A NutNess page opens: sign in, check your club credentials, then authorize this Home Assistant.\n\nCode shown on the page: **{code}**"
       },
       "reauth_confirm": {
-        "title": "Reconnect Nutness",
+        "title": "Reconnect NutNess",
         "description": "This Home Assistant's access was revoked or your club account was removed. Reconnect it."
       }
     },
     "abort": {
-      "cannot_connect": "The Nutness server does not respond. Try again later.",
-      "denied": "Access denied on the Nutness page.",
+      "cannot_connect": "The NutNess server does not respond. Try again later.",
+      "denied": "Access denied on the NutNess page.",
       "expired": "The 10 minute delay is over. Start again.",
       "already_configured": "This account is already linked to this Home Assistant (key updated).",
-      "reauth_successful": "Nutness is reconnected.",
+      "reauth_successful": "NutNess is reconnected.",
       "wrong_account": "This is not the same account as the integration's."
     }
   },
@@ -103,7 +103,7 @@
         },
         "config_entry_id": {
           "name": "Account",
-          "description": "Only needed when several Nutness accounts are linked."
+          "description": "Only needed when several NutNess accounts are linked."
         }
       }
     },
@@ -125,7 +125,7 @@
         },
         "config_entry_id": {
           "name": "Account",
-          "description": "Only needed when several Nutness accounts are linked."
+          "description": "Only needed when several NutNess accounts are linked."
         }
       }
     },
@@ -147,7 +147,7 @@
         },
         "config_entry_id": {
           "name": "Account",
-          "description": "Only needed when several Nutness accounts are linked."
+          "description": "Only needed when several NutNess accounts are linked."
         }
       }
     },
@@ -169,7 +169,7 @@
         },
         "config_entry_id": {
           "name": "Account",
-          "description": "Only needed when several Nutness accounts are linked."
+          "description": "Only needed when several NutNess accounts are linked."
         }
       }
     },
@@ -187,7 +187,7 @@
         },
         "config_entry_id": {
           "name": "Account",
-          "description": "Only needed when several Nutness accounts are linked."
+          "description": "Only needed when several NutNess accounts are linked."
         },
         "all": {
           "name": "All classes",
@@ -201,17 +201,17 @@
       "fields": {
         "config_entry_id": {
           "name": "Account",
-          "description": "Only needed when several Nutness accounts are linked."
+          "description": "Only needed when several NutNess accounts are linked."
         }
       }
     }
   },
   "exceptions": {
     "no_entry": {
-      "message": "No Nutness account is linked."
+      "message": "No NutNess account is linked."
     },
     "several_entries": {
-      "message": "Several Nutness accounts are linked: specify the account."
+      "message": "Several NutNess accounts are linked: specify the account."
     }
   }
 }

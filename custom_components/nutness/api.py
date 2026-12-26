@@ -1,4 +1,4 @@
-"""Client de l'API Nutness (https://nutness.cgrand.fr/ha/v1)."""
+"""Client de l'API NutNess (https://nutness.cgrand.fr/ha/v1)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import aiohttp
 from .const import API_BASE, VERSION
 
 TIMEOUT = aiohttp.ClientTimeout(total=70)
-HEADERS = {"User-Agent": f"HomeAssistant-Nutness/{VERSION}"}
+HEADERS = {"User-Agent": f"HomeAssistant-NutNess/{VERSION}"}
 
 
 class NutnessError(Exception):
@@ -54,7 +54,7 @@ async def _request(
                 raise NutnessError(detail or f"HTTP {resp.status}", resp.status)
             return body
     except (aiohttp.ClientError, asyncio.TimeoutError) as err:
-        raise NutnessError(f"Serveur Nutness injoignable ({type(err).__name__})") from err
+        raise NutnessError(f"Serveur NutNess injoignable ({type(err).__name__})") from err
 
 
 async def start_link(session: aiohttp.ClientSession, name: str) -> dict[str, Any]:

@@ -1,4 +1,4 @@
-"""Constantes de l'intégration Nutness."""
+"""Constantes de l'intégration NutNess."""
 
 from datetime import timedelta
 
@@ -6,7 +6,7 @@ DOMAIN = "nutness"
 SITE = "https://nutness.cgrand.fr"
 API_BASE = f"{SITE}/ha/v1"
 AUTHORIZE_URL = f"{SITE}/autoriser"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 SCAN_INTERVAL = timedelta(minutes=5)
 CONF_TOKEN = "token"

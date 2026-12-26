@@ -1,4 +1,4 @@
-"""Connexion de Home Assistant à Nutness (code d'appareil, validé sur nutness.cgrand.fr)."""
+"""Connexion de Home Assistant à NutNess (code d'appareil, validé sur nutness.cgrand.fr)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ TOKEN = re.compile(r"^nts_[A-Za-z0-9_-]{20,100}$")
 
 
 class NutnessConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Ajout de l'intégration : page Nutness ouverte, puis attente de l'autorisation."""
+    """Ajout de l'intégration : page NutNess ouverte, puis attente de l'autorisation."""
 
     VERSION = 1
 
@@ -97,7 +97,7 @@ class NutnessConfigFlow(ConfigFlow, domain=DOMAIN):
         if unique_id:
             await self.async_set_unique_id(unique_id)
             self._abort_if_unique_id_configured(updates={CONF_TOKEN: token})
-        title = " · ".join(x for x in (account.get("first_name"), account.get("club")) if x) or "Nutness"
+        title = " · ".join(x for x in (account.get("first_name"), account.get("club")) if x) or "NutNess"
         return self.async_create_entry(title=title, data={CONF_TOKEN: token, "email": account.get("email")})
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:

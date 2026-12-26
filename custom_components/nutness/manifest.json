@@ -1,6 +1,6 @@
 {
   "domain": "nutness",
-  "name": "Nutness",
+  "name": "NutNess",
   "codeowners": ["@clementg20"],
   "config_flow": true,
   "dependencies": ["http", "frontend"],
@@ -9,5 +9,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/clementg20/nutellapps-nutness-ha/issues",
   "requirements": [],
-  "version": "1.1.0"
+  "version": "1.1.1"
 }

@@ -1,4 +1,4 @@
-"""Nutness : planning, réservations et notifications depuis Home Assistant."""
+"""NutNess : planning, réservations et notifications depuis Home Assistant."""
 
 from __future__ import annotations
 

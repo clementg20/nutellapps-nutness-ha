@@ -1,4 +1,4 @@
-// Carte « Nutness » : prochains cours, planning de la semaine, réserver ou annuler en deux appuis ; cours sans réservation
+// Carte « NutNess » : prochains cours, planning de la semaine, réserver ou annuler en deux appuis ; cours sans réservation
 // du club mis en favori d'un appui sur l'étoile (montrés avec les cours réservés, et aux amis par leur bulle).
 // Chargée automatiquement par l'intégration (aucune ressource à déclarer). Données : capteur « Prochain cours »
 // (attributs nutness_bookings — favoris compris, `status: favorite` — et nutness_friends) et actions nutness.planning /
@@ -63,7 +63,7 @@ class NutnessCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config?.entity) throw new Error('Choisir le capteur « Prochain cours » de Nutness (entity)');
+    if (!config?.entity) throw new Error('Choisir le capteur « Prochain cours » de NutNess (entity)');
     this._config = config;
     this._key = `nutness-card:${config.entity}`;
     this._listOpen = store.get(`${this._key}:list`, true);
@@ -180,7 +180,7 @@ class NutnessCard extends HTMLElement {
       await this._service('actualiser');
       if (this._planning) await this._loadPlanning();
     } catch (err) {
-      this._flash(`❌ ${err.message || 'Nutness injoignable'}`);
+      this._flash(`❌ ${err.message || 'NutNess injoignable'}`);
     }
     this._loading = false;
     this._render();
@@ -380,7 +380,7 @@ class NutnessCard extends HTMLElement {
       <div class="head">
         <div class="main" data-action="toggle-list" role="button" tabindex="0" aria-expanded="${this._listOpen ? 'true' : 'false'}">
           <div class="badge" style="--c:${color}"><ha-icon icon="mdi:dumbbell"></ha-icon></div>
-          <div class="txt"><div class="primary">Nutness</div><div class="secondary">${esc(summary)}</div></div>
+          <div class="txt"><div class="primary">NutNess</div><div class="secondary">${esc(summary)}</div></div>
         </div>
         <button class="icon${this._loading ? ' spin' : ''}" data-action="refresh" title="Actualiser" aria-label="Actualiser"><ha-icon icon="mdi:refresh"></ha-icon></button>
         <button class="icon accent${this._planning ? ' on' : ''}" data-action="planning" title="Planning" aria-label="Planning"><ha-icon icon="${this._planning ? 'mdi:calendar-remove' : 'mdi:calendar-plus'}"></ha-icon></button>
@@ -469,5 +469,5 @@ const CSS = `
 if (!customElements.get('nutness-card')) {
   customElements.define('nutness-card', NutnessCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: 'nutness-card', name: 'Nutness', description: 'Prochains cours, planning et réservations', preview: false });
+  window.customCards.push({ type: 'nutness-card', name: 'NutNess', description: 'Prochains cours, planning et réservations', preview: false });
 }

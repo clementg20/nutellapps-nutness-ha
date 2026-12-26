@@ -1,4 +1,4 @@
-# Nutness
+# NutNess
 
 > **Intégration privée.** Elle ne fonctionne que pour les personnes invitées : il faut un compte
 > autorisé sur [nutness.cgrand.fr](https://nutness.cgrand.fr). Sans invitation, rien ne s'installe
@@ -20,10 +20,10 @@ automatiquement à l'ouverture.
 
    [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nutness)
 
-   Une page Nutness s'ouvre : se connecter, saisir ses identifiants du club (une seule fois), puis
+   Une page NutNess s'ouvre : se connecter, saisir ses identifiants du club (une seule fois), puis
    **Autoriser**. Home Assistant termine tout seul.
 
-3. **Carte** : modifier un tableau de bord → Ajouter une carte → **Nutness**. Le planning s'ouvre
+3. **Carte** : modifier un tableau de bord → Ajouter une carte → **NutNess**. Le planning s'ouvre
    dans une fenêtre (option « Planning dans une fenêtre » pour l'afficher sous la carte).
 
 ## Ce que l'intégration apporte
@@ -49,10 +49,11 @@ data:
   activity: RPM
 ```
 
-**Amis** : ils se gèrent sur nutness.cgrand.fr (icône Amis). Leurs cours réservés, prévus ou en liste
-d'attente apparaissent dans la carte : bulle pleine, ou cerclée en liste d'attente.
+**Amis** : ils s'ajoutent sur votre compte (login.cgrand.fr/amis) ; sur nutness.cgrand.fr (icône Amis), vous choisissez
+lesquels voient vos cours. Les cours réservés, prévus ou en liste d'attente de ceux qui vous les partagent
+apparaissent dans la carte : bulle pleine, ou cerclée en liste d'attente.
 
-**Notifications** : Paramètres → Appareils et services → Nutness → Configurer.
+**Notifications** : Paramètres → Appareils et services → NutNess → Configurer.
 
 **Réserver depuis un agenda** : blueprint fourni.
 
