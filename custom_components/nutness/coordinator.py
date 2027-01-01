@@ -37,6 +37,13 @@ def notification_text(kind: str, event: dict[str, Any], data: dict[str, Any], cl
     """(option, titre, message) de la notification d'un événement, ou None s'il n'en mérite pas."""
     course = f"{short_name(data['activity'], club)} · {when(data)}"
     previous = event.get("previous_status")
+    if kind == "pending_failed":
+        return "failed", "❌ Action en attente impossible", f"{course} · {data['error']}" if data.get("error") else course
+    if event.get("source") == "pending" and kind in ("booked", "waiting", "cancelled"):
+        # Demande faite pendant une panne du club, exécutée à son retour.
+        return {"booked": ("planned_booked", "✅ Réservation faite", course),
+                "waiting": ("planned_waiting", "⏳ Liste d'attente", course),
+                "cancelled": ("planned_booked", "✅ Annulation faite", course)}[kind]
     if kind == "promoted":
         return "promoted", "🎉 Place libérée", f"Une place s'est libérée, tu es inscrit à {course}"
     if kind == "booked" and previous == "planned":
@@ -83,12 +90,18 @@ class NutnessCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_setup(self) -> None:
         try:
             self.me = await self.api.me()
+        except NutnessAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except NutnessError as err:
+            raise UpdateFailed(str(err)) from err
+        try:
             # Lecture fraîche auprès du club au démarrage : le suivi du serveur repart de là.
             await self.api.refresh()
         except NutnessAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except NutnessError as err:
-            raise UpdateFailed(str(err)) from err
+            # Club en panne ou trop d'appels : le dernier état connu du serveur suffit, l'intégration démarre quand même.
+            _LOGGER.warning("Lecture auprès du club impossible au démarrage (%s) : dernier état connu", err)
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:

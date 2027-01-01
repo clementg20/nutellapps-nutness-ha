@@ -18,6 +18,8 @@ const FAMILIES = [
   [['grit'], '💥', '#b58900'], [['circuit'], '🔄', '#2e7d32'], [['step'], '👟', '#3949ab'],
   [['pilates', 'yoga', 'recup', 'récup', 'stretch'], '🧘', '#558b2f'], [['self'], '🥋', '#6d4c41'],
   [['danc', 'danse', 'zumba', 'jam', 'latino', 'hip hop'], '💃', '#8e24aa'],
+  [['pump', 'sculpt', 'a.f.', 'c.a.f.', 'gym'], '💪', '#5d4037'], [['combat'], '🥊', '#c62828'], [['attack'], '⚡', '#0288d1'],
+  [['balance', 'qi gong', 'tai chi'], '🧘', '#558b2f'],
 ];
 const family = (name) => {
   const l = name.toLowerCase();
@@ -28,7 +30,7 @@ const family = (name) => {
 // Couleurs des amis : mêmes que sur nutness.cgrand.fr (indice donné par le serveur).
 const FRIEND_COLORS = ['#ec4899', '#0ea5e9', '#d97706', '#10b981', '#6366f1', '#ef4444', '#14b8a6', '#a855f7', '#65a30d', '#f97316'];
 const FRIEND_STATUS = { booked: 'réservé', waiting: 'liste d’attente', planned: 'prévu', favorite: 'favori' };
-const MINE = ['booked', 'waiting', 'planned', 'failed', 'favorite'];
+const MINE = ['booked', 'waiting', 'planned', 'pending', 'failed', 'favorite'];
 
 const pad = (n) => String(n).padStart(2, '0');
 const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -44,6 +46,7 @@ const store = {
 const STATUS_LABEL = {
   booked: '✅ Réservé', waiting: '⏳ Liste d’attente', planned: '🕒 Réservation prévue', cancelled: '🗑️ Annulé',
   already_booked: 'Déjà réservé', already_waiting: 'Déjà en liste d’attente', already_planned: 'Déjà prévu',
+  pending: '🕒 En attente du retour du club', already_pending: 'Déjà en attente', pending_cancelled: 'Annulation retirée',
 };
 
 class NutnessCard extends HTMLElement {
@@ -138,7 +141,10 @@ class NutnessCard extends HTMLElement {
   }
 
   async _service(service, data = {}) {
-    const entry = this._config.config_entry_id ? { config_entry_id: this._config.config_entry_id } : {};
+    // Compte du capteur de la carte : avec deux comptes reliés, l'action ne savait pas lequel viser.
+    const device = this._hass.devices?.[this._hass.entities?.[this._config.entity]?.device_id];
+    const id = this._config.config_entry_id ?? device?.primary_config_entry ?? device?.config_entries?.[0];
+    const entry = id ? { config_entry_id: id } : {};
     const r = await this._hass.callWS({ type: 'call_service', domain: 'nutness', service, service_data: { ...data, ...entry }, return_response: true });
     return r?.response;
   }
@@ -155,19 +161,24 @@ class NutnessCard extends HTMLElement {
     return monday;
   }
 
-  async _loadPlanning() {
+  // `keep` : même semaine relue (après un geste), le planning reste affiché et garde son défilement.
+  async _loadPlanning(keep = false) {
     const start = this._weekStart();
+    const seq = this._seq = (this._seq ?? 0) + 1;
+    const kept = keep ? this._classes : null;
     this._loading = true;
-    this._classes = null;
+    this._classes = kept;
     this._render();
     try {
       const r = await this._service('planning', { date: isoDay(start), week: true, all: true });
+      if (seq !== this._seq) return; // semaine changée entre-temps : réponse d'une autre semaine
       const monday = new Date(start); monday.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
       this._classes = (r?.classes ?? []).filter((c) => c.date <= isoDay(sunday));
     } catch (err) {
+      if (seq !== this._seq) return;
       this._flash(`❌ ${err.message || 'Planning indisponible'}`);
-      this._classes = [];
+      this._classes = kept ?? [];
     }
     this._loading = false;
     this._render();
@@ -178,7 +189,7 @@ class NutnessCard extends HTMLElement {
     this._render();
     try {
       await this._service('actualiser');
-      if (this._planning) await this._loadPlanning();
+      if (this._planning) await this._loadPlanning(true);
     } catch (err) {
       this._flash(`❌ ${err.message || 'NutNess injoignable'}`);
     }
@@ -192,11 +203,11 @@ class NutnessCard extends HTMLElement {
     this._render();
     const name = this._short(item.activity);
     try {
-      const service = { book: 'reserver', cancel: 'annuler', fav: 'favori', unfav: 'retirer_favori' }[op];
+      const service = { book: 'reserver', undo: 'reserver', cancel: 'annuler', fav: 'favori', unfav: 'retirer_favori' }[op];
       const r = await this._service(service, { date: item.date, time: item.time, activity: item.activity });
       const done = op === 'fav' ? '⭐ Ajouté aux favoris' : op === 'unfav' ? 'Retiré des favoris' : STATUS_LABEL[r?.status] ?? r?.status ?? 'OK';
       this._flash(`${done} · ${name} ${hh(item.time)}`);
-      if (this._planning && (op === 'book' || op === 'cancel')) await this._loadPlanning();
+      if (this._planning && op !== 'fav' && op !== 'unfav') await this._loadPlanning(true);
     } catch (err) {
       console.error('nutness', op, item, err);
       this._log(`${op} ${item.date} ${item.time} ${item.activity} : erreur ${err?.message ?? JSON.stringify(err)}`, 'warning');
@@ -229,8 +240,8 @@ class NutnessCard extends HTMLElement {
       if (this._masked.has(a)) this._masked.delete(a); else this._masked.add(a);
       store.set(`${this._key}:masked`, [...this._masked]);
       this._render();
-    } else if (action === 'fav' || action === 'unfav') {
-      // Favori : un seul appui (rien à réserver ni à annuler).
+    } else if (action === 'fav' || action === 'unfav' || action === 'undo') {
+      // Favori, annulation en attente à retirer : un seul appui (rien à réserver ni à annuler).
       this._act(action, { date: el.dataset.date, time: el.dataset.time, activity: el.dataset.activity });
     } else if (action === 'book' || action === 'cancel') {
       // Deux appuis : le premier arme le bouton, le second confirme.
@@ -253,6 +264,9 @@ class NutnessCard extends HTMLElement {
 
   _statusOf(b) {
     if (b.status === 'favorite') return { icon: 'mdi:star', color: 'var(--warning-color, #ffa000)', text: 'Favori · sans réservation' };
+    if (b.status === 'pending') return { icon: 'mdi:clock-outline', color: 'var(--warning-color, #ffa000)', text: 'En attente · réservation au retour du club' };
+    if (b.pending_action === 'cancel') return { icon: 'mdi:clock-outline', color: 'var(--warning-color, #ffa000)', text: `${b.status === 'waiting' ? 'Liste d’attente' : 'Réservé'} · annulation en attente` };
+    if (b.status === 'booked' && b.pending_error) return { icon: 'mdi:alert-circle', color: 'var(--error-color, #e53935)', text: `Réservé · annulation impossible : ${b.pending_error}` };
     if (b.status === 'booked') return { icon: 'mdi:check-circle', color: 'var(--success-color, #43a047)', text: 'Réservé' };
     if (b.status === 'waiting') return { icon: 'mdi:timer-sand', color: 'var(--warning-color, #ffa000)', text: `Liste d’attente ${b.waiting_position ?? '?'}/${b.waiting_count ?? '?'}` };
     if (b.status === 'planned') {
@@ -266,11 +280,18 @@ class NutnessCard extends HTMLElement {
     const key = `${op} ${item.date} ${item.time} ${item.activity}`;
     const armed = this._armed === key;
     const busy = this._busy === `${item.date} ${item.time} ${item.activity}`;
-    const icon = busy ? 'mdi:loading' : op === 'fav' ? 'mdi:star-outline' : op === 'unfav' ? 'mdi:star'
+    const icon = busy ? 'mdi:loading' : op === 'undo' ? 'mdi:undo' : op === 'fav' ? 'mdi:star-outline' : op === 'unfav' ? 'mdi:star'
       : op === 'cancel' ? (armed ? 'mdi:close-circle' : 'mdi:close-circle-outline') : (armed ? 'mdi:check-bold' : 'mdi:plus');
-    const label = { cancel: 'Annuler', book: 'Réserver', fav: 'Ajouter aux favoris', unfav: 'Retirer des favoris' }[op];
+    const label = { cancel: 'Annuler', book: 'Réserver', undo: 'Garder le cours', fav: 'Ajouter aux favoris', unfav: 'Retirer des favoris' }[op];
     return `<button class="act ${op}${armed ? ' armed' : ''}${busy ? ' busy' : ''}" data-action="${op}" data-date="${esc(item.date)}" data-time="${esc(item.time)}"
       data-activity="${esc(item.activity)}" title="${label}" aria-label="${label}"><ha-icon icon="${icon}"></ha-icon></button>`;
+  }
+
+  // Bouton d'un de mes cours : retirer l'annulation en attente, annuler (réservation en attente refusée comprise), ou rien.
+  _opOf(b) {
+    if (b.status === 'favorite') return 'unfav';
+    if (b.status === 'failed') return b.pending_id ? 'cancel' : null;
+    return b.pending_action === 'cancel' ? 'undo' : 'cancel';
   }
 
   _renderList() {
@@ -282,7 +303,7 @@ class NutnessCard extends HTMLElement {
       return `<div class="row">
         <ha-icon class="st" icon="${s.icon}" style="color:${s.color}"></ha-icon>
         <div class="txt"><div class="primary">${this._pill(b.time, b.activity, b.date)}</div><div class="secondary">${dayLabel(b.date)} · ${esc(s.text)}</div></div>
-        ${b.status === 'failed' ? '' : this._actionButton(b.status === 'favorite' ? 'unfav' : 'cancel', b)}
+        ${this._opOf(b) ? this._actionButton(this._opOf(b), b) : ''}
       </div>`;
     }).join('')}</div>`;
   }
@@ -335,9 +356,12 @@ class NutnessCard extends HTMLElement {
         if (status === 'booked') { icon = 'mdi:check-circle'; color = 'var(--success-color, #43a047)'; text = `Réservé · ${dispo}`; }
         else if (status === 'waiting') { icon = 'mdi:timer-sand'; color = 'var(--warning-color, #ffa000)'; text = `Attente ${c.waiting_position ?? m?.waiting_position ?? '?'}/${w || m?.waiting_count || '?'} · ${dispo}`; }
         else if (status === 'planned') { icon = 'mdi:calendar-clock'; color = 'var(--info-color, #039be5)'; text = `Prévu · ${dispo}`; }
+        else if (status === 'pending') { icon = 'mdi:clock-outline'; color = 'var(--warning-color, #ffa000)'; text = `En attente · ${dispo}`; }
         else if (status === 'failed') { icon = 'mdi:alert-circle'; color = 'var(--error-color, #e53935)'; text = 'Échec résa auto'; }
         else if (open && o >= p) color = 'var(--warning-color, #ffa000)';
-        const op = status && status !== 'failed' ? 'cancel' : 'book';
+        const undo = m?.pending_action === 'cancel' && status !== 'failed';
+        if (undo) { icon = 'mdi:clock-outline'; color = 'var(--warning-color, #ffa000)'; text = `Annulation en attente · ${dispo}`; }
+        const op = undo ? 'undo' : status && status !== 'failed' ? 'cancel' : 'book';
         return `<div class="row">
           <ha-icon class="st" icon="${icon}" style="color:${color}"></ha-icon>
           <div class="txt"><div class="primary">${this._pill(c.time, activity, c.date)}</div><div class="secondary">${esc(text)}</div></div>
@@ -370,8 +394,8 @@ class NutnessCard extends HTMLElement {
       return;
     }
     // En-tête : cours réservés seulement (comme sur le site, les favoris n'y comptent pas).
-    const items = this._bookings.filter((b) => ['booked', 'waiting', 'planned', 'failed'].includes(b.status));
-    const next = items.find((b) => b.status !== 'failed');
+    const items = this._bookings.filter((b) => ['booked', 'waiting', 'planned', 'pending', 'failed'].includes(b.status));
+    const next = items.find((b) => !['failed', 'pending'].includes(b.status)) ?? items.find((b) => b.status !== 'failed');
     const failed = items.some((b) => b.status === 'failed');
     const summary = this._msg ?? (state.state === 'unavailable' ? 'Indisponible'
       : next ? `${items.length} cours · ${this._short(next.activity)} ${dayLabel(next.date)} · ${hh(next.time)}` : 'Aucun cours prévu');
@@ -424,7 +448,7 @@ const CSS = `
   button.act { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; transition: background .15s, color .15s; }
   button.act.book { color: var(--primary-color); }
   button.act.cancel { color: var(--error-color, #e53935); }
-  button.act.fav, button.act.unfav { color: var(--warning-color, #ffa000); }
+  button.act.fav, button.act.unfav, button.act.undo { color: var(--warning-color, #ffa000); }
   button.act:hover { background: var(--secondary-background-color); }
   button.act.armed.book { background: var(--primary-color); color: var(--text-primary-color, #fff); }
   button.act.armed.cancel { background: var(--error-color, #e53935); color: #fff; }

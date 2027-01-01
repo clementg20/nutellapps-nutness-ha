@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .coordinator import short_name
 from .entity import NutnessEntity
 
+# `pending` : réservation demandée pendant une panne du club, comptée mais jamais « prochain cours ».
 ACTIVE = ("booked", "waiting", "planned")
 
 
@@ -41,7 +42,7 @@ class NutnessNextClassSensor(NutnessEntity, SensorEntity):
             "activity": short_name(b["activities"][0], club) if b and b.get("activities") else None,
             "status": b.get("status") if b else None,
             "club": club,
-            "count": sum(1 for x in self.bookings if x.get("status") in ACTIVE),
+            "count": sum(1 for x in self.bookings if x.get("status") in (*ACTIVE, "pending")),
             "nutness_bookings": [
                 {
                     "date": x["date"],
@@ -54,6 +55,9 @@ class NutnessNextClassSensor(NutnessEntity, SensorEntity):
                     "scheduled_at": x.get("scheduled_at"),
                     "error": x.get("error"),
                     "end_time": x.get("end_time"),
+                    "pending_action": x.get("pending_action"),
+                    "pending_id": x.get("pending_id"),
+                    "pending_error": x.get("pending_error"),
                 }
                 for x in self.bookings
             ],

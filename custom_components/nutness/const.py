@@ -6,7 +6,7 @@ DOMAIN = "nutness"
 SITE = "https://nutness.cgrand.fr"
 API_BASE = f"{SITE}/ha/v1"
 AUTHORIZE_URL = f"{SITE}/autoriser"
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 SCAN_INTERVAL = timedelta(minutes=5)
 CONF_TOKEN = "token"
@@ -14,7 +14,8 @@ CONF_NOTIFY = "notify"
 CONF_NOTIFY_EVENTS = "notify_events"
 
 # Événements du service (journal /state) et ceux qui méritent une notification.
-EVENT_TYPES = ["booked", "waiting", "promoted", "waiting_position", "cancelled", "planned", "failed"]
+EVENT_TYPES = ["booked", "waiting", "promoted", "waiting_position", "cancelled", "planned", "failed",
+               "pending", "pending_cancelled", "pending_failed"]
 NOTIFY_CHOICES = ["promoted", "planned_booked", "planned_waiting", "failed", "cancelled"]
 DEFAULT_NOTIFY_EVENTS = ["promoted", "planned_waiting", "failed", "cancelled"]
 # Choix des versions ≤ 1.0.7 : « planned_done » couvrait prévu → réservé et prévu → liste d'attente.

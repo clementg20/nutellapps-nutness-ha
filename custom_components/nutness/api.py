@@ -33,7 +33,9 @@ async def _request(
     token: str | None = None,
     params: dict[str, Any] | None = None,
     json: dict[str, Any] | None = None,
+    accept: tuple[int, ...] = (),
 ) -> Any:
+    """Corps JSON de la réponse. `accept` : statuts d'erreur rendus tels quels au lieu de lever une exception."""
     headers = dict(HEADERS)
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -50,7 +52,7 @@ async def _request(
             detail = body.get("detail") if isinstance(body, dict) else None
             if resp.status == 401:
                 raise NutnessAuthError(detail or "Clé refusée", resp.status)
-            if resp.status >= 400 and resp.status not in (202, 410):
+            if resp.status >= 400 and resp.status not in accept:
                 raise NutnessError(detail or f"HTTP {resp.status}", resp.status)
             return body
     except (aiohttp.ClientError, asyncio.TimeoutError) as err:
@@ -64,7 +66,7 @@ async def start_link(session: aiohttp.ClientSession, name: str) -> dict[str, Any
 
 async def poll_link(session: aiohttp.ClientSession, device_code: str) -> dict[str, Any]:
     """État de la demande : pending, approved (avec la clé), denied, expired ou invalid."""
-    return await _request(session, "POST", "/link/token", json={"device_code": device_code})
+    return await _request(session, "POST", "/link/token", json={"device_code": device_code}, accept=(410,))
 
 
 class NutnessApi:

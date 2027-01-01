@@ -51,6 +51,9 @@ class NutnessConfigFlow(ConfigFlow, domain=DOMAIN):
         if not isinstance(self._link, dict) or not USER_CODE.match(str(self._link.get("user_code", ""))):
             return self.async_abort(reason="cannot_connect")
         self._poll_task = self.hass.async_create_background_task(self._async_poll(), "nutness_link_poll")
+        return self._authorize_page()
+
+    def _authorize_page(self) -> ConfigFlowResult:
         return self.async_external_step(
             step_id="authorize",
             url=f"{AUTHORIZE_URL}?code={self._link['user_code']}",
@@ -76,6 +79,9 @@ class NutnessConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.hass.config_entries.flow.async_configure(flow_id=self.flow_id, user_input=outcome)
 
     async def async_step_authorize(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None and self._poll_task and not self._poll_task.done():
+            # Fenêtre fermée puis rouverte pendant l'attente : rien n'est encore décidé.
+            return self._authorize_page()
         if user_input and user_input.get("status") == "approved" and TOKEN.match(str(user_input.get("token", ""))):
             self._result = user_input
             return self.async_external_step_done(next_step_id="finish")

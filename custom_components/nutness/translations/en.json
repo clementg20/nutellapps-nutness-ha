@@ -77,7 +77,10 @@
               "waiting_position": "Rank changed",
               "cancelled": "Cancelled",
               "planned": "Planned",
-              "failed": "Failed"
+              "failed": "Failed",
+              "pending": "Pending (club unavailable)",
+              "pending_cancelled": "Pending request removed",
+              "pending_failed": "Pending request failed"
             }
           }
         }

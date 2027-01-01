@@ -77,7 +77,10 @@
               "waiting_position": "Rang changé",
               "cancelled": "Annulé",
               "planned": "Prévu",
-              "failed": "Échec"
+              "failed": "Échec",
+              "pending": "En attente (club indisponible)",
+              "pending_cancelled": "Demande en attente retirée",
+              "pending_failed": "Demande en attente impossible"
             }
           }
         }

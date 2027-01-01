@@ -39,7 +39,6 @@ PLANNING_SCHEMA = vol.Schema({**BASE, vol.Optional("date"): vol.Any(DATE, cv.dat
 REFRESH_SCHEMA = vol.Schema(BASE)
 
 
-
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Actions et carte : enregistrées une fois pour toutes les entrées."""
     await hass.http.async_register_static_paths(
@@ -82,7 +81,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         date = text(call.data["date"], "%Y-%m-%d")
         what = f"Réservation {date} {time} {call.data['activity']}"
         r = await run(c, c.api.book(date, time, call.data["activity"]), what)
-        await c.async_request_refresh()
+        await c.async_refresh()
         return r
 
     async def cancel(call: ServiceCall) -> ServiceResponse:
@@ -92,7 +91,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         date = text(call.data["date"], "%Y-%m-%d")
         what = f"Annulation {date} {time} {call.data['activity']}"
         r = await run(c, c.api.cancel(date, time, call.data["activity"]), what)
-        await c.async_request_refresh()
+        await c.async_refresh()
         return r
 
     async def favorite(call: ServiceCall) -> ServiceResponse:
@@ -102,7 +101,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         add = call.service == "favori"
         what = f"{'Favori' if add else 'Favori retiré'} {date} {time} {call.data['activity']}"
         r = await run(c, (c.api.favorite if add else c.api.unfavorite)(date, time, call.data["activity"]), what)
-        await c.async_request_refresh()
+        await c.async_refresh()
         return r
 
     async def planning(call: ServiceCall) -> ServiceResponse:
