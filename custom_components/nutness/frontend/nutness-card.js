@@ -37,6 +37,11 @@ const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDa
 const parseDay = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const hh = (t) => esc(String(t ?? '').replace(':', 'h'));
 const dayLabel = (s) => { const d = parseDay(s); return `${DAYS_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+// « Aujourd’hui », « Demain », sinon la date courte (comme sur le site).
+const dayNear = (s) => {
+  const gap = Math.round((parseDay(s) - parseDay(isoDay(new Date()))) / 864e5);
+  return gap === 0 ? 'Aujourd’hui' : gap === 1 ? 'Demain' : dayLabel(s);
+};
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
@@ -298,11 +303,13 @@ class NutnessCard extends HTMLElement {
     if (!this._listOpen) return '';
     const items = this._bookings.filter((b) => MINE.includes(b.status));
     if (!items.length) return '<div class="empty">Aucun cours réservé</div>';
+    // Prochain cours : fond légèrement teinté.
+    const next = items.length > 1 ? items.find((b) => ['booked', 'waiting', 'planned'].includes(b.status) && b.pending_action !== 'cancel') : null;
     return `<div class="list">${items.map((b) => {
       const s = this._statusOf(b);
-      return `<div class="row">
+      return `<div class="row${b === next ? ' next' : ''}">
         <ha-icon class="st" icon="${s.icon}" style="color:${s.color}"></ha-icon>
-        <div class="txt"><div class="primary">${this._pill(b.time, b.activity, b.date)}</div><div class="secondary">${dayLabel(b.date)} · ${esc(s.text)}</div></div>
+        <div class="txt"><div class="primary">${this._pill(b.time, b.activity, b.date)}</div><div class="secondary">${dayNear(b.date)} · ${esc(s.text)}</div></div>
         ${this._opOf(b) ? this._actionButton(this._opOf(b), b) : ''}
       </div>`;
     }).join('')}</div>`;
@@ -328,7 +335,8 @@ class NutnessCard extends HTMLElement {
     const days = [];
     for (let d = new Date(start); d <= sunday; d.setDate(d.getDate() + 1)) days.push(isoDay(d));
     const acts = new Set();
-    const body = days.map((day, i) => {
+    let n = 0;
+    const body = days.map((day) => {
       const classes = this._classes.filter((c) => c.date === day);
       classes.forEach((c) => acts.add(this._short(c.activities?.[0] ?? '?')));
       const visible = classes.filter((c) => new Date(c.datetime).getTime() > now && !this._masked.has(this._short(c.activities?.[0] ?? '?')));
@@ -349,7 +357,7 @@ class NutnessCard extends HTMLElement {
         const open = start - now <= OPENS_MS;
         const p = c.places ?? 0; const o = c.places_taken ?? 0; const w = c.waiting_count ?? 0;
         let dispo;
-        if (open) dispo = `${o < p ? `${p - o}/${p} places` : 'Complet'}${w > 0 ? ` · ${w} en attente` : ''}`;
+        if (open) dispo = `${o < p ? `${p - o} place${p - o > 1 ? 's' : ''} libre${p - o > 1 ? 's' : ''}` : 'Complet'}${w > 0 ? ` · ${w} en attente` : ''}`;
         else { const ov = new Date(start - OPENS_MS); dispo = `${p} places · ouvre ${DAYS_SHORT[(ov.getDay() + 6) % 7]} ${pad(ov.getHours())}h${pad(ov.getMinutes())}`; }
         const status = (m?.status === 'favorite' ? null : m?.status) ?? (c.waiting_position != null ? 'waiting' : c.already_registered ? 'booked' : null);
         let icon = 'mdi:circle-small'; let color = 'var(--secondary-text-color)'; let text = dispo;
@@ -368,13 +376,14 @@ class NutnessCard extends HTMLElement {
           ${this._actionButton(op, item)}
         </div>`;
       }).join('');
-      return `<div class="day${i % 2 ? ' alt' : ''}"><div class="dayname">${DAYS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]}</div>${rows || '<div class="empty small">Aucun cours</div>'}</div>`;
-    }).join('');
+      // Jour sans cours montré : sauté.
+      return rows && `<div class="day${n++ % 2 ? ' alt' : ''}"><div class="dayname">${DAYS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]}</div>${rows}</div>`;
+    }).join('') || '<div class="empty">Aucun cours</div>';
 
     const all = [...new Set([...acts, ...this._masked])].sort((a, b) => a.localeCompare(b, 'fr'));
     const shown = all.filter((a) => !this._masked.has(a)).length;
     const filter = `<button class="filter" data-action="filter" aria-expanded="${this._filterOpen ? 'true' : 'false'}">
-        <ha-icon icon="${this._filterOpen ? 'mdi:chevron-up' : 'mdi:filter-variant'}"></ha-icon><span>${shown}/${all.length}</span></button>
+        <ha-icon icon="${this._filterOpen ? 'mdi:chevron-up' : 'mdi:filter-variant'}"></ha-icon><span>${shown === all.length ? 'Tout' : `${shown}/${all.length}`}</span></button>
       ${this._filterOpen ? `<div class="chips">${all.map((a) => `<button class="chip${this._masked.has(a) ? '' : ' on'}" data-action="mask" data-activity="${esc(a)}">${family(a).emoji} ${esc(a)}</button>`).join('')}</div>` : ''}`;
     return `<div class="planning">${nav}${body}${filter}${this._popup ? '' : this._legend()}</div>`;
   }
@@ -398,7 +407,7 @@ class NutnessCard extends HTMLElement {
     const next = items.find((b) => !['failed', 'pending'].includes(b.status)) ?? items.find((b) => b.status !== 'failed');
     const failed = items.some((b) => b.status === 'failed');
     const summary = this._msg ?? (state.state === 'unavailable' ? 'Indisponible'
-      : next ? `${items.length} cours · ${this._short(next.activity)} ${dayLabel(next.date)} · ${hh(next.time)}` : 'Aucun cours prévu');
+      : next ? `${items.length} cours · ${this._short(next.activity)} ${dayNear(next.date).toLowerCase()} · ${hh(next.time)}` : 'Aucun cours prévu');
     const color = failed ? 'var(--error-color, #e53935)' : next ? 'var(--success-color, #43a047)' : 'var(--disabled-text-color, #9e9e9e)';
     this._card.innerHTML = `
       <div class="head">
@@ -442,16 +451,19 @@ const CSS = `
   @keyframes spin { to { transform: rotate(360deg); } }
   .list, .planning { margin-top: 4px; border-top: 1px solid var(--divider-color); padding-top: 4px; }
   .row { display: flex; align-items: center; gap: 10px; padding: 4px 0; min-height: 44px; }
+  .row.next { background: color-mix(in srgb, var(--primary-color) 9%, transparent); border-radius: 10px; }
+  .row .secondary { white-space: normal; }
   .row .st { --mdc-icon-size: 22px; flex: none; width: 28px; display: grid; place-items: center; }
   .time { font-variant-numeric: tabular-nums; }
   .pill { color: #fff; font-size: .85em; padding: 0 6px; border-radius: 5px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   button.act { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; transition: background .15s, color .15s; }
   button.act.book { color: var(--primary-color); }
-  button.act.cancel { color: var(--error-color, #e53935); }
+  button.act.cancel { color: var(--secondary-text-color); }
+  @media (hover: hover) { button.act.cancel:hover { color: var(--error-color, #e53935); } }
   button.act.fav, button.act.unfav, button.act.undo { color: var(--warning-color, #ffa000); }
   button.act:hover { background: var(--secondary-background-color); }
   button.act.armed.book { background: var(--primary-color); color: var(--text-primary-color, #fff); }
-  button.act.armed.cancel { background: var(--error-color, #e53935); color: #fff; }
+  button.act.armed.cancel, button.act.armed.cancel:hover { background: var(--error-color, #e53935); color: #fff; }
   .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
   .nav .msg { flex-basis: 100%; text-align: center; font-weight: 500; padding: 4px 0; }
   .week { font-weight: 500; font-size: 14px; }
@@ -459,7 +471,6 @@ const CSS = `
   .day.alt { background: color-mix(in srgb, var(--primary-color) 6%, transparent); }
   .dayname { font-size: 13px; color: var(--secondary-text-color); font-weight: 600; padding: 10px 0 2px; }
   .empty { color: var(--secondary-text-color); font-size: 13px; padding: 8px 0; }
-  .empty.small { font-size: 12px; font-style: italic; padding: 2px 0 6px; color: var(--disabled-text-color); }
   .filter { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 8px 0; color: var(--secondary-text-color); font-size: 13px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
   .chip { padding: 4px 10px; border-radius: 14px; border: 1px solid var(--divider-color); font-size: 12px; color: var(--secondary-text-color); }
@@ -485,9 +496,9 @@ const CSS = `
   dialog .planning { margin-top: 0; border-top: none; padding-top: 0; }
   dialog .nav { position: sticky; top: 0; z-index: 1; background: inherit; padding: 8px 0 4px; background: var(--card-background-color, #1c1c1c); }
   dialog .week { flex: 1; text-align: center; }
-  @media (max-width: 600px) { dialog { width: 100vw; max-width: 100vw; max-height: 92vh; border-radius: 16px 16px 0 0; margin: auto auto 0; }
-    #dialog-body { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-    #dialog-foot .legend { padding-bottom: max(10px, env(safe-area-inset-bottom)); } }
+  /* Centrée aussi sur téléphone ; hauteur fixe : les flèches ne bougent pas d'une semaine à l'autre. */
+  dialog[open] { height: min(88vh, 900px); }
+  @media (max-width: 600px) { dialog { width: calc(100vw - 24px); max-width: calc(100vw - 24px); } }
 `;
 
 if (!customElements.get('nutness-card')) {
